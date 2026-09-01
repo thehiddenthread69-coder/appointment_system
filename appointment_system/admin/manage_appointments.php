@@ -127,7 +127,7 @@ function qs2($overrides = []) {
           </thead>
           <tbody>
             <?php if ($appointments->num_rows === 0): ?>
-              <tr><td colspan="8" class="text-center text-muted py-4">No appointments found.</td></tr>
+              <tr><td colspan="9" class="text-center text-muted py-4">No appointments found.</td></tr>
             <?php else: while ($a = $appointments->fetch_assoc()): ?>
               <tr>
                 <td class="fw-semibold"><?php echo htmlspecialchars($a['appointment_code']); ?></td>
@@ -139,10 +139,19 @@ function qs2($overrides = []) {
                 <td><?php echo htmlspecialchars($a['category']); ?></td>
                 <td><?php echo date('d M Y', strtotime($a['appointment_date'])); ?><br><span class="small text-muted"><?php echo date('h:i A', strtotime($a['appointment_time'])); ?></span></td>
                 <td><span class="badge-status badge-<?php echo strtolower($a['status']); ?>"><?php echo $a['status']; ?></span></td>
-                <td class="small text-muted" style="max-width:160px;"><?php echo $a['remarks'] ? htmlspecialchars($a['remarks']) : '—'; ?></td>
+                <td class="small text-muted" style="max-width:140px;"><?php echo $a['remarks'] ? htmlspecialchars($a['remarks']) : '—'; ?></td>
+                <td>
+                  <?php if (!empty($a['document_path'])): ?>
+                    <a href="<?php echo $root; ?>assets/uploads/documents/<?php echo htmlspecialchars($a['document_path']); ?>" target="_blank" class="btn btn-sm btn-outline-info" title="View Document">
+                      <i class="fa-solid fa-paperclip"></i>
+                    </a>
+                  <?php else: ?>
+                    <span class="text-muted small">—</span>
+                  <?php endif; ?>
+                </td>
                 <td>
                   <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal-<?php echo $a['id']; ?>">
-                    <i class="fa-solid fa-pen"></i> Update
+                    <i class="fa-solid fa-pen"></i>
                   </button>
                 </td>
               </tr>

@@ -5,30 +5,32 @@
 
 ## 1. Project Overview
 
-ApptTrack is an advanced full-stack web application that lets users register, log in, book appointments, track their status in real time, view visual calendar schedules, and receive in-app notifications. Administrators get a comprehensive dashboard complete with **Chart.js visual analytics**, master calendar views, service category management, user/appointment controls, contact message handling, and **CSV data export** capabilities.
+ApptTrack is an enterprise-ready full-stack web application that lets users register, log in, book appointments, attach supporting documents, track their status in real time, view visual calendar schedules, receive in-app notifications, and download printable PDF booking passes.
+
+Administrators get a comprehensive management dashboard complete with **Chart.js visual analytics**, master calendar views, service category CRUD, user & appointment controls, document viewer, contact message inbox, user feedback/reviews monitor, and **CSV data export** capabilities.
 
 **Core goals**
-- Replace manual/offline appointment scheduling with a simple online workflow.
+- Replace manual/offline appointment scheduling with a streamlined online workflow.
 - Prevent double-booking / time slot conflicts on the same date & time.
 - Give users full visibility into the status and history of every request they make.
-- Provide admins with interactive data analytics and report generation tools.
+- Allow users to attach document proofs and download verified PDF booking passes with QR codes.
+- Provide admins with interactive data analytics, user feedback monitoring, and report generation tools.
 
 **Key features**
-- Secure registration & login (bcrypt password hashing, server + client validation)
-- User dashboard: profile, booking, history, status tracking, notifications, calendar view
-- Auto-generated Appointment IDs (e.g. `APT-2026-0001`)
-- **Time Slot Conflict Prevention**: Prevents double-booking at the exact same date and time.
-- Appointment status lifecycle: **Pending → Approved → Completed**, or **Rejected**
-- **In-App Real-time Notifications**: Alert users when their appointment status or remarks are updated.
-- **Admin Dashboard with Chart.js Analytics**: Visual Doughnut & Bar charts for appointment status distribution and category trends.
-- **Master & User Calendar Views (FullCalendar.js)**: Visual schedule tracking with status color-coding.
+- **Secure Registration & Authentication**: Bcrypt password hashing, server + client validation.
+- **Document Attachment Upload**: Users can attach PDF, DOC, or image files (prescriptions, ID proofs) during booking.
+- **Printable PDF Booking Pass / Slip**: Downloadable pass with appointment details, status badge, and dynamic QR Code verification.
+- **Time Slot Conflict Prevention**: Application-level validation prevents double-booking at the exact same date and time.
+- **User Rating & Review System**: Users can leave a 5-star rating and feedback review for `Completed` appointments.
+- **In-App Real-time Notifications**: Alerts users when their appointment status or remarks are updated by an admin.
+- **Admin Dashboard with Chart.js Analytics**: Visual Doughnut & Bar charts for status distribution and service category trends.
+- **Interactive FullCalendar.js Views**: Clickable event modals for users and master calendar for admins.
 - **Dynamic Category Management**: Admins can create, edit, activate, deactivate, or delete service categories.
-- **Contact Message Management**: Admins can view and respond to public inquiries sent via the Contact Us page.
+- **Contact Message Management**: Admin inbox for viewing and managing public contact form inquiries.
+- **User Feedback & Reviews Monitor**: Dedicated admin dashboard for tracking average ratings and review comments.
 - **CSV Data Export**: Download filtered appointment reports directly as a CSV file.
-- Search by Appointment ID, filter by status, sort by date, pagination
-- Profile picture upload
-- Responsive Bootstrap 5 UI with modern gradients and light/dark mode toggle
-- Home, About, FAQ, and Contact Us pages
+- Search by Appointment ID, filter by status, sort by date, pagination.
+- Responsive, clean Bootstrap 5 UI with modern gradients.
 
 ---
 
@@ -63,10 +65,12 @@ ApptTrack is an advanced full-stack web application that lets users register, lo
                        │  user/     (dashboard,   │
                        │             booking,     │
                        │             calendar,    │
-                       │             notifs)      │
+                       │             reviews,     │
+                       │             passes)      │
                        │  admin/    (dashboard,   │
                        │             categories,  │
                        │             messages,    │
+                       │             reviews,     │
                        │             exports)     │
                        └───────────┬────────────┘
                                    │ mysqli (prepared statements)
@@ -77,6 +81,7 @@ ApptTrack is an advanced full-stack web application that lets users register, lo
                        │  appointments /          │
                        │  categories /            │
                        │  notifications /         │
+                       │  reviews /               │
                        │  contact_messages        │
                        └───────────────────────┘
 ```
@@ -92,15 +97,18 @@ appointment_system/
 │   ├── admin_logout.php
 │   ├── admin_dashboard.php        # Chart.js visual analytics
 │   ├── calendar.php               # FullCalendar master schedule view
-│   ├── manage_appointments.php    # Appointment status updates & notifications
+│   ├── manage_appointments.php    # Status updates, doc viewer & notifications
 │   ├── manage_categories.php      # Service category CRUD
 │   ├── manage_messages.php        # Contact Us form inquiries
+│   ├── manage_reviews.php         # User reviews & star ratings monitor
 │   ├── manage_users.php           # User account management
 │   └── export_appointments.php    # CSV Report generation
 ├── user/
 │   ├── dashboard.php
-│   ├── book_appointment.php       # Booking form with conflict check
-│   ├── calendar.php               # Personal schedule calendar
+│   ├── book_appointment.php       # Booking form with doc upload & conflict check
+│   ├── calendar.php               # Personal schedule calendar with event modals
+│   ├── download_pass.php          # Printable PDF booking pass with QR Code
+│   ├── rate_appointment.php       # 5-star rating & review page
 │   ├── my_appointments.php
 │   ├── appointment_status.php
 │   ├── notifications.php          # Real-time in-app notification center
@@ -112,13 +120,15 @@ appointment_system/
 │   └── sidebar_admin.php
 ├── config/
 │   ├── db.php
-│   └── session.php
+│   └── session.php                # Email notification helper
 ├── assets/
 │   ├── css/style.css
 │   ├── js/script.js
-│   └── uploads/profile_pics/
+│   └── uploads/
+│       ├── profile_pics/
+│       └── documents/            # User uploaded attachments
 ├── database/
-│   ├── schema.sql                 # Complete database tables & seeds
+│   ├── schema.sql                 # Complete database schema & seed data
 │   └── seed_admin.php
 ├── index.php
 ├── about.php
@@ -179,6 +189,7 @@ appointment_system/
 | appointment_time  | TIME                                                |                                  |
 | status            | ENUM('Pending','Approved','Rejected','Completed')  | default `Pending`                |
 | remarks           | TEXT                                               | set by admin                     |
+| document_path     | VARCHAR(255)                                       | Attached document/ID proof path  |
 | created_at        | TIMESTAMP                                          |                                  |
 | updated_at        | TIMESTAMP                                          |                                  |
 
@@ -191,47 +202,50 @@ appointment_system/
 | is_read    | TINYINT(1)   | `0` = Unread, `1` = Read     |
 | created_at | TIMESTAMP    |                              |
 
+**`reviews`**
+| Column         | Type         | Notes                        |
+|----------------|--------------|------------------------------|
+| id             | INT, PK, AI  |                              |
+| appointment_id | INT, FK      | UNIQUE → appointments(id)    |
+| user_id        | INT, FK      | FK → users(id)               |
+| rating         | TINYINT      | Rating score (1 to 5)        |
+| review_text    | TEXT         | User feedback text           |
+| created_at     | TIMESTAMP    |                              |
+
 **`contact_messages`** — stores submissions from the public Contact Us form.
 
 ---
 
-## 6. Installation Steps (XAMPP)
+## 6. Installation & Deployment Guide (XAMPP)
 
-1. **Install XAMPP** (https://www.apachefriends.org/) and start **Apache** and **MySQL**.
+1. **Install XAMPP**: Download and install [XAMPP](https://www.apachefriends.org/), then start **Apache** and **MySQL**.
 
-2. **Copy the project** into your XAMPP `htdocs` folder:
-   ```
-   C:\xampp\htdocs\appointment_system      (Windows)
-   /Applications/XAMPP/htdocs/appointment_system   (Mac)
-   /opt/lampp/htdocs/appointment_system    (Linux)
-   ```
+2. **Deploy Project Files**:
+   - Extract `appointment_system_updated.zip` or place the `appointment_system` folder into your XAMPP web root:
+     - Windows: `C:\xampp\htdocs\appointment_system`
+     - macOS: `/Applications/XAMPP/htdocs/appointment_system`
+     - Linux: `/opt/lampp/htdocs/appointment_system`
 
-3. **Create & Import the database**:
-   - Open `http://localhost/phpmyadmin`
-   - Click **Import**, choose `database/schema.sql`, and click **Go**.
-   - This creates `appointment_tracking_system` with all tables, initial categories, and default admin credentials.
+3. **Import Database Schema**:
+   - Open your browser and navigate to `http://localhost/phpmyadmin`.
+   - Click **Import** tab, choose `appointment_system/database/schema.sql`, and click **Go**.
+   - This automatically creates `appointment_tracking_system` database with all required tables, constraints, default categories, and admin account.
 
-4. **Fix the admin password hash** (one-time step):
-   - Visit `http://localhost/appointment_system/database/seed_admin.php` in your browser.
-   - Default admin login: **username:** `admin` · **password:** `admin123`
+4. **Verify Admin Login**:
+   - Visit `http://localhost/appointment_system/database/seed_admin.php` once in your browser to seed the bcrypt admin password.
+   - Default Credentials:
+     - **Role:** Admin
+     - **Username:** `admin`
+     - **Password:** `admin123`
 
-5. **Run the application**:
-   - Visit `http://localhost/appointment_system/` in your browser.
-
----
-
-## 7. Default Credentials
-
-| Role  | Username / Email | Password   |
-|-------|-------------------|------------|
-| Admin | `admin`           | `admin123` |
-| User  | *(register via Sign Up page)* | — |
+5. **Launch Application**:
+   - Open `http://localhost/appointment_system/` in your web browser.
 
 ---
 
-## 8. Security & Best Practices
+## 7. Security & Best Practices
 
-- **SQL Injection Guard**: Prepared statements (`mysqli->prepare`) used across all query parameters.
-- **XSS Protection**: All user inputs sanitized with `htmlspecialchars()` before outputting to HTML.
-- **Bcrypt Password Hashing**: Passwords stored via PHP `password_hash()` and verified via `password_verify()`.
-- **Double-Booking Validation**: Prevents conflicting bookings at the application logic layer.
+- **SQL Injection Prevention**: Prepared statements (`mysqli->prepare`) used for all query parameters.
+- **XSS Sanitization**: All output rendering is escaped using `htmlspecialchars()`.
+- **Bcrypt Password Security**: Passwords hashed using `password_hash()` and verified using `password_verify()`.
+- **File Upload Protection**: Validates extension types and limits uploaded document size to 5MB.

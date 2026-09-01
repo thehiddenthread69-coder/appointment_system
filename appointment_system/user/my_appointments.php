@@ -118,12 +118,18 @@ function qs($overrides = []) {
                 <td><?php echo date('h:i A', strtotime($a['appointment_time'])); ?></td>
                 <td><span class="badge-status badge-<?php echo strtolower($a['status']); ?>"><?php echo $a['status']; ?></span></td>
                 <td class="small text-muted"><?php echo $a['remarks'] ? htmlspecialchars($a['remarks']) : '—'; ?></td>
-                <td>
+                <td class="d-flex gap-1">
+                  <a href="download_pass.php?id=<?php echo $a['id']; ?>" target="_blank" class="btn btn-sm btn-outline-primary" title="Download Booking Pass">
+                    <i class="fa-solid fa-file-pdf"></i>
+                  </a>
+                  <?php if ($a['status'] === 'Completed'): ?>
+                    <a href="rate_appointment.php?id=<?php echo $a['id']; ?>" class="btn btn-sm btn-outline-warning" title="Rate / Review">
+                      <i class="fa-solid fa-star"></i>
+                    </a>
+                  <?php endif; ?>
                   <?php if (in_array($a['status'], ['Pending', 'Approved'])): ?>
                     <a href="?cancel=<?php echo $a['id']; ?>" class="btn btn-sm btn-outline-danger"
-                       data-confirm="Cancel this appointment?">Cancel</a>
-                  <?php else: ?>
-                    <span class="text-muted small">—</span>
+                       data-confirm="Cancel this appointment?"><i class="fa-solid fa-xmark"></i></a>
                   <?php endif; ?>
                 </td>
               </tr>

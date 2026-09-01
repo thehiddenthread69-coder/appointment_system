@@ -58,11 +58,6 @@ $root = get_root_prefix();
           <li class="nav-item"><a class="nav-link" href="<?php echo $root; ?>login.php">Login</a></li>
           <li class="nav-item"><a class="btn btn-primary btn-sm px-3" href="<?php echo $root; ?>register.php">Sign Up</a></li>
         <?php endif; ?>
-        <li class="nav-item ms-lg-2">
-          <button id="darkModeToggle" class="btn btn-outline-secondary btn-sm" title="Toggle dark mode">
-            <i class="fa-solid fa-moon"></i>
-          </button>
-        </li>
       </ul>
     </div>
   </div>

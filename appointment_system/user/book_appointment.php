@@ -46,10 +46,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Document Attachment Upload Handler
+    $docPath = null;
+    if (empty($errors) && isset($_FILES['document']) && $_FILES['document']['error'] === UPLOAD_ERR_OK) {
+        $allowedExts = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+        $fileName = $_FILES['document']['name'];
+        $fileSize = $_FILES['document']['size'];
+        $ext = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        if (!in_array($ext, $allowedExts)) {
+            $errors[] = "Invalid document file type. Allowed: PDF, DOC, DOCX, JPG, PNG.";
+        } elseif ($fileSize > 5 * 1024 * 1024) { // 5MB limit
+            $errors[] = "Document size exceeds maximum limit of 5MB.";
+        } else {
+            $uploadDir = __DIR__ . '/../assets/uploads/documents/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $newFileName = 'DOC_' . time() . '_' . uniqid() . '.' . $ext;
+            if (move_uploaded_file($_FILES['document']['tmp_name'], $uploadDir . $newFileName)) {
+                $docPath = $newFileName;
+            } else {
+                $errors[] = "Failed to upload document. Please try again.";
+            }
+        }
+    }
+
     if (empty($errors)) {
         $code = generate_appointment_code($conn);
-        $stmt = $conn->prepare("INSERT INTO appointments (appointment_code, user_id, title, description, category, appointment_date, appointment_time, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')");
-        $stmt->bind_param("sisssss", $code, $uid, $title, $description, $category, $appointment_date, $appointment_time);
+        // Check if document_path column exists or handle gracefully
+        $stmt = $conn->prepare("INSERT INTO appointments (appointment_code, user_id, title, description, category, appointment_date, appointment_time, status, document_path) VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending', ?)");
+        $stmt->bind_param("sissssss", $code, $uid, $title, $description, $category, $appointment_date, $appointment_time, $docPath);
         if ($stmt->execute()) {
             // Email notification placeholder — send confirmation email here in production.
             set_flash('success', "Appointment booked! Your appointment ID is $code.");
@@ -75,7 +102,7 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
       <?php endif; ?>
 
-      <form method="POST" class="needs-validation" novalidate>
+      <form method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
         <div class="mb-3">
           <label for="title">Appointment Title</label>
           <input type="text" class="form-control" id="title" name="title" required
@@ -110,6 +137,11 @@ require_once __DIR__ . '/../includes/header.php';
           <label for="description">Description</label>
           <textarea class="form-control" id="description" name="description" rows="4"
                     placeholder="Any extra details for the admin..."><?php echo htmlspecialchars($old['description']); ?></textarea>
+        </div>
+        <div class="mb-3">
+          <label for="document" class="form-label">Attach Document / ID Proof (Optional)</label>
+          <input type="file" class="form-control" id="document" name="document" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+          <div class="form-text">Upload relevant files (e.g. prescription, ID proof, report). Max 5MB (PDF, JPG, PNG, DOC).</div>
         </div>
         <button type="submit" class="btn btn-primary px-4"><i class="fa-solid fa-check me-1"></i> Submit Appointment</button>
       </form>
