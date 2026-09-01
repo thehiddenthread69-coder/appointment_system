@@ -76,5 +76,36 @@ INSERT INTO admin (username, password, full_name) VALUES
 -- update this row, OR simply register through the seed script provided.
 
 -- A few sample categories are enforced only at the application layer,
--- so no lookup table is strictly required, but you can extend the schema
--- with a `categories` table if you want admin-managed categories.
+-- ------------------------------------------------------------
+-- Table: categories
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE,
+    description VARCHAR(255),
+    status ENUM('Active','Inactive') DEFAULT 'Active',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+INSERT INTO categories (name, description) VALUES
+('Consultation', 'General advisory and consultation sessions'),
+('Checkup', 'Routine inspection or health checkup'),
+('Support', 'Technical or general assistance'),
+('Interview', 'Evaluation or job interview appointment'),
+('Meeting', 'Formal discussion or client meeting'),
+('Other', 'Miscellaneous appointment request')
+ON DUPLICATE KEY UPDATE name=name;
+
+-- ------------------------------------------------------------
+-- Table: notifications  (for real-time in-app user notifications)
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS notifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    message TEXT NOT NULL,
+    is_read TINYINT(1) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notifications_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;

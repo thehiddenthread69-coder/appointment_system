@@ -3,6 +3,8 @@ $current = basename($_SERVER['PHP_SELF']);
 $navItems = [
     'admin_dashboard.php'    => ['icon' => 'fa-gauge',       'label' => 'Dashboard'],
     'manage_appointments.php'=> ['icon' => 'fa-list-check',  'label' => 'Appointments'],
+    'calendar.php'           => ['icon' => 'fa-calendar-days', 'label' => 'Calendar View'],
+    'manage_categories.php'  => ['icon' => 'fa-tags',        'label' => 'Categories'],
     'manage_users.php'       => ['icon' => 'fa-users',       'label' => 'Users'],
 ];
 ?>

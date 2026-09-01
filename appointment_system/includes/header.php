@@ -29,7 +29,26 @@ $root = get_root_prefix();
         <li class="nav-item"><a class="nav-link" href="<?php echo $root; ?>faq.php">FAQ</a></li>
         <li class="nav-item"><a class="nav-link" href="<?php echo $root; ?>contact.php">Contact</a></li>
 
-        <?php if (isset($_SESSION['user_id'])): ?>
+        <?php if (isset($_SESSION['user_id'])):
+          // Fetch unread notification count
+          $unreadCnt = 0;
+          if (isset($conn)) {
+              $uStmt = $conn->prepare("SELECT COUNT(*) as cnt FROM notifications WHERE user_id = ? AND is_read = 0");
+              $uStmt->bind_param("i", $_SESSION['user_id']);
+              $uStmt->execute();
+              $unreadCnt = $uStmt->get_result()->fetch_assoc()['cnt'] ?? 0;
+          }
+        ?>
+          <li class="nav-item">
+            <a class="nav-link position-relative" href="<?php echo $root; ?>user/notifications.php">
+              <i class="fa-solid fa-bell"></i> Notifications
+              <?php if ($unreadCnt > 0): ?>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                  <?php echo $unreadCnt; ?>
+                </span>
+              <?php endif; ?>
+            </a>
+          </li>
           <li class="nav-item"><a class="nav-link" href="<?php echo $root; ?>user/dashboard.php"><i class="fa-solid fa-gauge"></i> Dashboard</a></li>
           <li class="nav-item"><a class="nav-link" href="<?php echo $root; ?>logout.php"><i class="fa-solid fa-right-from-bracket"></i> Logout</a></li>
         <?php elseif (isset($_SESSION['admin_id'])): ?>

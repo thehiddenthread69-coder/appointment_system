@@ -14,7 +14,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['appointment_id'])) {
     if (in_array($newStatus, ['Pending', 'Approved', 'Rejected', 'Completed'])) {
         $stmt = $conn->prepare("UPDATE appointments SET status = ?, remarks = ? WHERE id = ?");
         $stmt->bind_param("ssi", $newStatus, $remarks, $id);
-        $stmt->execute();
+        if ($stmt->execute()) {
+            // Fetch appointment details to notify user
+            $aptStmt = $conn->prepare("SELECT appointment_code, user_id FROM appointments WHERE id = ?");
+            $aptStmt->bind_param("i", $id);
+            $aptStmt->execute();
+            $aptData = $aptStmt->get_result()->fetch_assoc();
+            if ($aptData) {
+                $nMsg = "Your appointment (" . $aptData['appointment_code'] . ") status has been updated to: " . $newStatus;
+                if (!empty($remarks)) {
+                    $nMsg .= ". Remark: " . $remarks;
+                }
+                $notifStmt = $conn->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)");
+                $notifStmt->bind_param("is", $aptData['user_id'], $nMsg);
+                $notifStmt->execute();
+            }
+        }
         set_flash('success', 'Appointment updated successfully.');
     }
     redirect('manage_appointments.php' . (isset($_GET['page']) ? '?page=' . (int)$_GET['page'] : ''));
@@ -99,8 +114,9 @@ function qs2($overrides = []) {
             <option value="date_asc" <?php echo $sort === 'date_asc' ? 'selected' : ''; ?>>Date: Oldest First</option>
           </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 d-flex gap-1">
           <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-filter"></i> Apply</button>
+          <a class="btn btn-outline-success" title="Export to CSV" href="export_appointments.php<?php echo htmlspecialchars('?' . http_build_query($_GET)); ?>"><i class="fa-solid fa-file-csv"></i></a>
         </div>
       </form>
 

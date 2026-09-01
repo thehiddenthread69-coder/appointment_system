@@ -17,8 +17,23 @@ $recent = $conn->query("SELECT a.appointment_code, a.title, a.category, a.appoin
                          FROM appointments a JOIN users u ON a.user_id = u.id
                          ORDER BY a.created_at DESC LIMIT 8");
 
+// ---- Category Distribution Data ----
+$catData = [];
+$catQuery = $conn->query("SELECT category, COUNT(*) as cnt FROM appointments GROUP BY category");
+while ($row = $catQuery->fetch_assoc()) {
+    $catData[$row['category']] = (int)$row['cnt'];
+}
+
+// ---- Monthly Booking Trends (Last 6 Months) ----
+$monthlyData = [];
+$monthlyQuery = $conn->query("SELECT DATE_FORMAT(created_at, '%b %Y') as month, COUNT(*) as cnt FROM appointments GROUP BY DATE_FORMAT(created_at, '%Y-%m') ORDER BY MIN(created_at) ASC LIMIT 6");
+while ($row = $monthlyQuery->fetch_assoc()) {
+    $monthlyData[$row['month']] = (int)$row['cnt'];
+}
+
 require_once __DIR__ . '/../includes/header.php';
 ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <div class="dashboard-wrapper">
   <?php require_once __DIR__ . '/../includes/sidebar_admin.php'; ?>
   <div class="dashboard-content">
@@ -59,6 +74,26 @@ require_once __DIR__ . '/../includes/header.php';
       </div>
     </div>
 
+    <!-- Analytics Charts Section -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <div class="table-surface h-100">
+          <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie me-2 text-primary"></i>Status Distribution</h6>
+          <div style="max-height: 250px; position: relative;">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="table-surface h-100">
+          <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-bar me-2 text-primary"></i>Appointments by Category</h6>
+          <div style="max-height: 250px; position: relative;">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h5 class="fw-bold mb-0">Recent Appointments</h5>
       <a href="manage_appointments.php" class="btn btn-primary btn-sm">View All</a>
@@ -85,4 +120,47 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Status Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Pending', 'Approved', 'Completed', 'Rejected'],
+            datasets: [{
+                data: [<?php echo $stats['Pending']; ?>, <?php echo $stats['Approved']; ?>, <?php echo $stats['Completed']; ?>, <?php echo $stats['Rejected']; ?>],
+                backgroundColor: ['#ffc107', '#0d6efd', '#198754', '#dc3545']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // Category Chart
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(categoryCtx, {
+        type: 'bar',
+        data: {
+            labels: <?php echo json_encode(array_keys($catData)); ?>,
+            datasets: [{
+                label: 'Appointments',
+                data: <?php echo json_encode(array_values($catData)); ?>,
+                backgroundColor: '#0d6efd'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+});
+</script>
+
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

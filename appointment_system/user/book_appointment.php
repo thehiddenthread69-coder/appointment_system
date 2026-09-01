@@ -6,7 +6,17 @@ $pageTitle = 'Book Appointment';
 $root = get_root_prefix();
 $uid = $_SESSION['user_id'];
 
-$categories = ['Consultation', 'Checkup', 'Support', 'Interview', 'Meeting', 'Other'];
+// Fetch active categories dynamically from DB (fallback if table doesn't exist)
+$categories = [];
+$catRes = @$conn->query("SELECT name FROM categories WHERE status = 'Active' ORDER BY name ASC");
+if ($catRes && $catRes->num_rows > 0) {
+    while ($row = $catRes->fetch_assoc()) {
+        $categories[] = $row['name'];
+    }
+} else {
+    $categories = ['Consultation', 'Checkup', 'Support', 'Interview', 'Meeting', 'Other'];
+}
+
 $errors = [];
 $old = ['title' => '', 'description' => '', 'category' => '', 'appointment_date' => '', 'appointment_time' => ''];
 
@@ -24,6 +34,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Please choose a valid date (today or later).";
     }
     if ($appointment_time === '') $errors[] = "Please choose a time.";
+
+    // Conflict Check: Check if an active appointment already exists at the exact date and time
+    if (empty($errors)) {
+        $checkStmt = $conn->prepare("SELECT id FROM appointments WHERE appointment_date = ? AND appointment_time = ? AND status IN ('Pending', 'Approved')");
+        $checkStmt->bind_param("ss", $appointment_date, $appointment_time);
+        $checkStmt->execute();
+        $checkRes = $checkStmt->get_result();
+        if ($checkRes->num_rows > 0) {
+            $errors[] = "This time slot ($appointment_date at $appointment_time) is already booked or reserved. Please choose another date or time.";
+        }
+    }
 
     if (empty($errors)) {
         $code = generate_appointment_code($conn);
