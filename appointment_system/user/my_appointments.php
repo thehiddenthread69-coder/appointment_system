@@ -124,7 +124,7 @@ function qs($overrides = []) {
                   </a>
                   <?php if ($a['status'] === 'Completed'): ?>
                     <a href="rate_appointment.php?id=<?php echo $a['id']; ?>" class="btn btn-sm btn-outline-warning" title="Rate / Review">
-                      <i class="fa-solid fa-star"></i>
+                      <i class="fa-solid fa-star me-1"></i> Review
                     </a>
                   <?php endif; ?>
                   <?php if (in_array($a['status'], ['Pending', 'Approved'])): ?>
