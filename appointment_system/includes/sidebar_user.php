@@ -3,8 +3,10 @@ $current = basename($_SERVER['PHP_SELF']);
 $navItems = [
     'dashboard.php'         => ['icon' => 'fa-gauge',          'label' => 'Dashboard'],
     'book_appointment.php'  => ['icon' => 'fa-calendar-plus',  'label' => 'Book Appointment'],
+    'calendar.php'          => ['icon' => 'fa-calendar-days',  'label' => 'Calendar View'],
     'my_appointments.php'   => ['icon' => 'fa-list-check',     'label' => 'My Appointments'],
     'appointment_status.php'=> ['icon' => 'fa-magnifying-glass','label' => 'Track by ID'],
+    'notifications.php'     => ['icon' => 'fa-bell',           'label' => 'Notifications'],
     'edit_profile.php'      => ['icon' => 'fa-user-pen',       'label' => 'Edit Profile'],
 ];
 ?>

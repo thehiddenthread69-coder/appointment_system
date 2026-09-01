@@ -57,6 +57,17 @@ function get_root_prefix() {
     return '';
 }
 
+/**
+ * Send automated email notification helper (simulated SMTP or mail dispatch).
+ */
+function send_email_notification($toEmail, $subject, $messageBody) {
+    // In production, integrate PHPMailer / Twilio / SendGrid here.
+    $headers = "MIME-Version: 1.0" . "\r\n";
+    $headers .= "Content-type:text/html;charset=UTF-8" . "\r\n";
+    $headers .= "From: ApptTrack Notifications <no-reply@appttrack.local>" . "\r\n";
+    @mail($toEmail, $subject, $messageBody, $headers);
+}
+
 /** Generate a unique, human-friendly appointment code like APT-2026-0001 */
 function generate_appointment_code($conn) {
     $year = date('Y');

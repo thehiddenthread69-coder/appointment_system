@@ -14,7 +14,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['appointment_id'])) {
     if (in_array($newStatus, ['Pending', 'Approved', 'Rejected', 'Completed'])) {
         $stmt = $conn->prepare("UPDATE appointments SET status = ?, remarks = ? WHERE id = ?");
         $stmt->bind_param("ssi", $newStatus, $remarks, $id);
-        $stmt->execute();
+        if ($stmt->execute()) {
+            // Fetch appointment details to notify user
+            $aptStmt = $conn->prepare("SELECT appointment_code, user_id FROM appointments WHERE id = ?");
+            $aptStmt->bind_param("i", $id);
+            $aptStmt->execute();
+            $aptData = $aptStmt->get_result()->fetch_assoc();
+            if ($aptData) {
+                $nMsg = "Your appointment (" . $aptData['appointment_code'] . ") status has been updated to: " . $newStatus;
+                if (!empty($remarks)) {
+                    $nMsg .= ". Remark: " . $remarks;
+                }
+                $notifStmt = $conn->prepare("INSERT INTO notifications (user_id, message) VALUES (?, ?)");
+                $notifStmt->bind_param("is", $aptData['user_id'], $nMsg);
+                $notifStmt->execute();
+            }
+        }
         set_flash('success', 'Appointment updated successfully.');
     }
     redirect('manage_appointments.php' . (isset($_GET['page']) ? '?page=' . (int)$_GET['page'] : ''));
@@ -99,8 +114,9 @@ function qs2($overrides = []) {
             <option value="date_asc" <?php echo $sort === 'date_asc' ? 'selected' : ''; ?>>Date: Oldest First</option>
           </select>
         </div>
-        <div class="col-md-2">
+        <div class="col-md-2 d-flex gap-1">
           <button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-filter"></i> Apply</button>
+          <a class="btn btn-outline-success" title="Export to CSV" href="export_appointments.php<?php echo htmlspecialchars('?' . http_build_query($_GET)); ?>"><i class="fa-solid fa-file-csv"></i></a>
         </div>
       </form>
 
@@ -111,7 +127,7 @@ function qs2($overrides = []) {
           </thead>
           <tbody>
             <?php if ($appointments->num_rows === 0): ?>
-              <tr><td colspan="8" class="text-center text-muted py-4">No appointments found.</td></tr>
+              <tr><td colspan="9" class="text-center text-muted py-4">No appointments found.</td></tr>
             <?php else: while ($a = $appointments->fetch_assoc()): ?>
               <tr>
                 <td class="fw-semibold"><?php echo htmlspecialchars($a['appointment_code']); ?></td>
@@ -123,10 +139,19 @@ function qs2($overrides = []) {
                 <td><?php echo htmlspecialchars($a['category']); ?></td>
                 <td><?php echo date('d M Y', strtotime($a['appointment_date'])); ?><br><span class="small text-muted"><?php echo date('h:i A', strtotime($a['appointment_time'])); ?></span></td>
                 <td><span class="badge-status badge-<?php echo strtolower($a['status']); ?>"><?php echo $a['status']; ?></span></td>
-                <td class="small text-muted" style="max-width:160px;"><?php echo $a['remarks'] ? htmlspecialchars($a['remarks']) : '—'; ?></td>
+                <td class="small text-muted" style="max-width:140px;"><?php echo $a['remarks'] ? htmlspecialchars($a['remarks']) : '—'; ?></td>
+                <td>
+                  <?php if (!empty($a['document_path'])): ?>
+                    <a href="<?php echo $root; ?>assets/uploads/documents/<?php echo htmlspecialchars($a['document_path']); ?>" target="_blank" class="btn btn-sm btn-outline-info" title="View Document">
+                      <i class="fa-solid fa-paperclip"></i>
+                    </a>
+                  <?php else: ?>
+                    <span class="text-muted small">—</span>
+                  <?php endif; ?>
+                </td>
                 <td>
                   <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modal-<?php echo $a['id']; ?>">
-                    <i class="fa-solid fa-pen"></i> Update
+                    <i class="fa-solid fa-pen"></i>
                   </button>
                 </td>
               </tr>

@@ -4,28 +4,6 @@
 
 document.addEventListener('DOMContentLoaded', function () {
 
-  /* ---------- Dark Mode Toggle ---------- */
-  const root = document.documentElement;
-  const toggleBtn = document.getElementById('darkModeToggle');
-  const savedTheme = localStorage.getItem('ats-theme') || 'light';
-  applyTheme(savedTheme);
-
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', function () {
-      const current = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      applyTheme(current);
-      localStorage.setItem('ats-theme', current);
-    });
-  }
-
-  function applyTheme(theme) {
-    root.setAttribute('data-theme', theme);
-    if (toggleBtn) {
-      const icon = toggleBtn.querySelector('i');
-      if (icon) icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-    }
-  }
-
   /* ---------- Bootstrap client-side validation ---------- */
   const forms = document.querySelectorAll('.needs-validation');
   Array.from(forms).forEach(function (form) {
