@@ -76,7 +76,12 @@ $steps = ['Pending', 'Approved', 'Completed'];
           <div class="col-6 mb-2"><span class="text-muted">Time:</span> <?php echo date('h:i A', strtotime($appointment['appointment_time'])); ?></div>
           <div class="col-6 mb-2"><span class="text-muted">Booked On:</span> <?php echo date('d M Y', strtotime($appointment['created_at'])); ?></div>
           <div class="col-12 mb-2"><span class="text-muted">Description:</span> <?php echo $appointment['description'] ? htmlspecialchars($appointment['description']) : '—'; ?></div>
-          <div class="col-12"><span class="text-muted">Admin Remarks:</span> <?php echo $appointment['remarks'] ? htmlspecialchars($appointment['remarks']) : '—'; ?></div>
+          <div class="col-12 mb-3"><span class="text-muted">Admin Remarks:</span> <?php echo $appointment['remarks'] ? htmlspecialchars($appointment['remarks']) : '—'; ?></div>
+        </div>
+        <div class="mt-3 pt-3 border-top">
+          <a href="download_pass.php?id=<?php echo $appointment['id']; ?>" target="_blank" class="btn btn-primary">
+            <i class="fa-solid fa-file-pdf me-1"></i> Print / Download PDF Pass with QR Code
+          </a>
         </div>
       </div>
     <?php endif; ?>
